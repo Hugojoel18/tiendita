@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La tiendita</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: mostrador de snack, directo, cálido y rápido de leer.
+   IDEA: la caja registradora con su ticket impreso; el corte es la tira de papel del cierre.
+   PICTURE: la propia cuadrícula de artículos (tableta) y la tabla del corte (computadora).
+   COLOUR and TYPE: amarillo mostaza dominante, rojo chile como acento, tinta casi negra; Archivo.
+   LAYOUT: barra superior con las dos vistas; tableta = artículos | ticket; admin = pestañas. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15130f);--ink:light-dark(#1d1a16,#f5f0e6);--mut:light-dark(#6b645a,#a89f92);--line:light-dark(#e7e1d6,#2f2a23);--card:light-dark(#fbf8f2,#1f1b16);--yel:#ffc629;--yel2:light-dark(#fff3c4,#3a3014);--red:#d7263d;--red2:light-dark(#fde6e9,#3d1419);--grn:light-dark(#127a3e,#5fd18e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--card);border:1px solid var(--line);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.red{background:var(--red);color:#fff;border-color:var(--red)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:600}
+.top{background:var(--yel);color:#1d1a16;display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px max(3vw,14px)}
+.top h1{margin:0;font-size:26px;line-height:1.05;font-weight:800;margin-inline-end:auto}
+.top nav{display:flex;gap:6px;flex-wrap:wrap}
+.top nav a{color:#1d1a16;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center}
+.top nav a[aria-current=page]{background:#1d1a16;color:var(--yel)}
+.dot{font-size:13px;display:flex;align-items:center;gap:6px}.dot i{width:10px;height:10px;border-radius:50%;background:#9a8f7a;display:inline-block}.dot.on i{background:#127a3e}
+.view{display:none}.view.show{display:block}
+.sample{font-size:13px;color:var(--mut);margin:0}
+/* ---- tableta ---- */
+.cap{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);align-items:start;min-height:calc(100vh - 66px)}
+.cap-l{padding:16px max(2vw,12px)}
+.who{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}.who label{flex:1 1 160px}
+.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}.cats button{flex:none;border-radius:999px}.cats button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.prod{min-height:104px;text-align:start;display:grid;align-content:space-between;padding:12px;background:var(--card);border-radius:16px;border:1px solid var(--line);box-shadow:0 2px 0 var(--line)}
+.prod b{font-size:17px;line-height:1.2}
+.prod span{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);font-weight:400}
+.prod .pr{font-size:18px;font-weight:800;color:var(--ink);white-space:nowrap}
+.prod.low{border-color:var(--red)}.prod.low .st{color:var(--red);font-weight:700}
+.prod.out{opacity:.5}
+.prod{position:relative}.prod:active{transform:translateY(2px);box-shadow:none}
+.prod.sel{background:var(--yel);color:#1d1a16;border:3px solid #1d1a16;box-shadow:0 3px 0 #1d1a16}.prod.sel span,.prod.sel .pr{color:#1d1a16}
+.prod .bdg{position:absolute;top:-10px;right:-8px;min-width:34px;height:34px;padding:0 8px;border-radius:999px;background:var(--red);color:#fff;font-weight:800;font-size:18px;display:grid;place-items:center;box-shadow:0 2px 6px rgb(0 0 0/.3)}
+.prod.pop{animation:pop .25s ease-out}@keyframes pop{50%{transform:scale(1.06)}}
+.ln.new{animation:flash 1s ease-out}@keyframes flash{from{background:var(--yel)}}
+.mbar{display:none}
+.me{display:flex;gap:8px;align-items:center;font-size:15px}.me button{min-height:36px;background:#1d1a16;color:var(--yel);border:0}
+.login{position:fixed;inset:0;z-index:8;background:var(--yel);display:grid;place-items:center;padding:16px;overflow:auto}
+.lbox{background:var(--bg);border-radius:20px;padding:24px;width:min(560px,100%);display:grid;gap:14px;box-shadow:0 10px 30px rgb(0 0 0/.25)}
+.lbox h2{margin:0;font-size:32px;line-height:1.05}
+.ulist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.ulist button{min-height:64px;font-size:18px}
+.ulist button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pinv{display:flex;justify-content:center;gap:10px;font-size:30px;min-height:44px}.pinv i{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);display:inline-block}.pinv i.f{background:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pad button{min-height:64px;font-size:26px}
+#cCorte{flex:0 0 auto;white-space:nowrap}
+.modal>div.wide{width:min(760px,100%)}.mini{font-size:14px}.mini td,.mini th{padding:6px 8px}
+.tk{background:var(--yel2);border-inline-start:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px;position:sticky;top:0;max-height:100vh;overflow:auto}
+.tk h2{margin:0;font-size:22px;line-height:1.1}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:12px;padding:4px;gap:4px;border:1px solid var(--line)}
+.seg button{border:0;background:transparent}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg.cort button[aria-pressed=true]{background:var(--red);color:#fff}
+.lines{flex:1;overflow:auto;display:grid;align-content:start;gap:8px;min-height:120px}
+.ln{background:var(--bg);border-radius:12px;padding:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;border:1px solid var(--line)}
+.ln .rm{min-width:44px;padding:0;color:var(--red);font-size:20px}
+#cClr{color:var(--red);border-color:var(--red)}
+.ln .q{display:flex;gap:4px;align-items:center}.ln .q button{min-width:44px;padding:0}.ln .q b{min-width:26px;text-align:center}
+.ln .p{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}.ln .p input{width:110px;text-align:right}.ln .p input[readonly]{border-color:transparent;background:transparent;font-weight:600}
+.ln .p .sub{margin-inline-start:auto;font-weight:800;color:var(--ink);font-size:16px;white-space:nowrap}
+.empty{color:var(--mut);text-align:center;padding:24px 8px;border:2px dashed var(--line);border-radius:12px}
+.tot{display:flex;justify-content:space-between;align-items:baseline;font-size:18px;font-weight:600}.tot b{font-size:34px;font-weight:800;white-space:nowrap}
+.auth{display:none}.auth.show{display:grid;background:var(--red2);padding:10px;border-radius:12px;gap:8px}
+.go{min-height:60px;font-size:20px}
+.recent{font-size:14px;color:var(--mut)}.recent div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
+/* ---- admin ---- */
+.adm{max-width:1240px;margin:0 auto;padding:18px max(3vw,14px) 48px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin-bottom:18px}
+.tabs button{border:0;background:none;border-radius:10px 10px 0 0;border-bottom:3px solid transparent;margin-bottom:-2px}.tabs button[aria-selected=true]{border-bottom-color:var(--red)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:16px}.bar label{flex:0 1 200px}.bar .sp{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.kpi span{font-size:14px;color:var(--mut);font-weight:600}.kpi b{display:block;font-size:clamp(24px,3vw,34px);line-height:1.1;font-weight:800;white-space:nowrap}
+.kpi.main{background:var(--yel);color:#1d1a16;border-color:var(--yel)}.kpi.main span{color:#1d1a16}
+.kpi.c b{color:var(--red)}
+h2.sec{font-size:22px;margin:26px 0 8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.x td{text-decoration:line-through;color:var(--mut)}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;font-weight:600;background:var(--card);border:1px solid var(--line)}
+.tag.c{background:var(--red2);border-color:var(--red);color:var(--red)}.tag.e{color:var(--grn)}
+.lowtxt{color:var(--red);font-weight:700}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;background:var(--card);padding:14px;border-radius:14px;border:1px solid var(--line)}
+.list{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.list span{display:inline-flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 4px 4px 12px}.list button{min-height:32px;padding:0 10px;border-radius:999px}
+.add{display:flex;gap:8px;max-width:420px}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;place-items:center;padding:16px;z-index:9}.modal.show{display:grid}
+.modal>div{background:var(--bg);border-radius:16px;padding:20px;width:min(520px,100%);max-height:90vh;overflow:auto;display:grid;gap:12px}
+.modal h3{margin:0;font-size:22px}.modal .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10;max-width:90vw}
+#toast.show{opacity:1}
+.note{background:var(--yel2);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+.scroll{overflow-x:auto}
+@media print{.top,.tabs,.bar,#tVivo,#tInv,#tCfg,#vCap,#toast,.modal,.login{display:none!important}#vAdm{display:block!important}body{background:#fff;color:#000}.kpi.main{background:#eee}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:600px){.cap{grid-template-columns:minmax(0,1fr)}.tk{border-inline-start:0;border-top:1px solid var(--line);position:static;max-height:none}.cap-l{padding-bottom:90px}.mbar.show{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:5;justify-content:space-between;align-items:center;min-height:60px;font-size:18px;background:var(--ink);color:var(--bg);border-radius:14px;box-shadow:0 4px 14px rgb(0 0 0/.35)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <h1>La tiendita</h1>
+  <nav><a href="#captura" id="nCap">Punto de venta</a><a href="#admin" id="nAdm">Administración</a></nav>
+  <span class="me" id="me" hidden><b id="meN"></b><button id="myPw">Mi contraseña</button><button id="logout">Salir</button></span>
+  <span class="dot" id="dot"><i></i><span id="dotT">Conectando…</span></span>
+</header>
+
+<section class="view" id="vCap">
+  <div class="cap">
+    <div class="cap-l">
+      <div class="who">
+        <label>Atiende<input id="cAt" readonly tabindex="-1"></label>
+        <label>Turno<select id="cSh"></select></label>
+        <label>Buscar<input id="cQ" type="search" placeholder="Nombre del artículo"></label>
+        <button class="pri" id="cCorte">Corte del día · <span id="cCorteT">$0.00</span></button>
+      </div>
+      <div class="cats" id="cCats"></div>
+      <div class="grid" id="cGrid"><div class="empty">Cargando artículos…</div></div>
+      <button class="mbar" id="cBar"></button>
+    </div>
+    <aside class="tk" id="cTk">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Ticket</h2><button id="cClr" hidden>Cancelar ticket</button></div>
+      <div class="seg" id="cMode"><button data-m="venta" aria-pressed="true">Venta</button><button data-m="cortesia" aria-pressed="false">Cortesía</button></div>
+      <label>Precio<select id="cPt"></select></label>
+      <div class="lines" id="cLines"></div>
+      <div class="auth" id="cAuth">
+        <label>¿Quién autoriza la cortesía? (obligatorio)<select id="cAu"></select></label>
+        <label>Motivo (opcional)<input id="cNote" placeholder="Ej. cliente frecuente"></label>
+      </div>
+      <div class="tot"><span id="cTotL">Total</span><b id="cTot">$0.00</b></div>
+      <button class="pri go" id="cGo" disabled>Cobrar</button>
+      <div class="recent" id="cRecent"></div>
+    </aside>
+  </div>
+</section>
+
+<section class="view" id="vAdm">
+  <div class="adm">
+    <div class="tabs" role="tablist" id="aTabs">
+      <button role="tab" data-t="vivo" aria-selected="true">En vivo</button>
+      <button role="tab" data-t="inv" aria-selected="false">Inventario</button>
+      <button role="tab" data-t="corte" aria-selected="false">Corte del día</button>
+      <button role="tab" data-t="cfg" aria-selected="false">Ajustes</button>
+    </div>
+
+    <div id="tVivo">
+      <div class="bar">
+        <label>Día<input type="date" id="aDay"></label>
+        <label>Mostrar<select id="aF"><option value="">Todo</option><option value="venta">Ventas</option><option value="cortesia">Cortesías</option><option value="entrada">Entradas y ajustes</option></select></label>
+      </div>
+      <div class="kpis" id="aKpi"></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Hora</th><th>Tipo</th><th>Artículos</th><th class="n">Importe</th><th>Atendió</th><th>Turno</th><th>Autorizó</th><th></th></tr></thead><tbody id="aMov"></tbody></table></div>
+    </div>
+
+    <div id="tInv" hidden>
+      <div class="bar"><label>Buscar<input id="iQ" type="search" placeholder="Artículo o categoría"></label><div class="sp"><button id="iNew" class="pri">Nuevo artículo</button><button id="iImp">Importar Excel</button><button id="iTpl">Plantilla</button><button id="iX">Exportar Excel</button><input type="file" id="iFile" accept=".xlsx,.xls,.csv" hidden></div></div>
+      <div class="scroll"><table class="stack"><thead id="iHead"></thead><tbody id="iBody"></tbody></table></div>
+    </div>
+
+    <div id="tCorte" hidden>
+      <div class="bar">
+        <label>Día del corte<input type="date" id="kDay"></label>
+        <label>Turno<select id="kSh"><option value="">Todo el día</option></select></label>
+        <div class="sp"><button id="kPrint" class="pri">Imprimir</button><button id="kPdf">Descargar PDF</button><button id="kXls">Exportar Excel</button><button id="kCopy">Copiar resumen</button></div>
+      </div>
+      <div class="kpis" id="kKpi"></div>
+      <h2 class="sec">Por turno y por persona</h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>Turno</th><th>Atendió</th><th class="n">Tickets</th><th class="n">Ventas</th><th class="n">Cortesías (valor)</th></tr></thead><tbody id="kWho"></tbody></table></div>
+      <h2 class="sec">Ventas por tipo de precio</h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>Tipo de precio</th><th class="n">Piezas</th><th class="n">Importe</th></tr></thead><tbody id="kPt"></tbody></table></div>
+      <h2 class="sec">Artículos</h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>Artículo</th><th class="n">Vendidos</th><th class="n">Importe</th><th class="n">Cortesías</th><th class="n">Existencia actual</th></tr></thead><tbody id="kArt"></tbody></table></div>
+      <h2 class="sec">Cortesías y quién las autorizó</h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>Hora</th><th>Artículos</th><th class="n">Valor</th><th>Atendió</th><th>Autorizó</th><th>Motivo</th></tr></thead><tbody id="kCort"></tbody></table></div>
+    </div>
+
+    <div id="tCfg" hidden>
+      <div class="cfg">
+        <div style="grid-column:1/-1"><h2 class="sec">Usuarios</h2><p class="sample">Cada persona entra con su usuario y contraseña. Vendedor: solo Punto de venta. Administrador: también Administración. Si alguien olvida su contraseña, desactívalo y dale de alta con un usuario nuevo; cada quien puede cambiar la suya en "Mi contraseña".</p>
+          <div class="scroll"><table class="stack"><thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th></th></tr></thead><tbody id="uBody"></tbody></table></div>
+          <div class="form" style="margin-top:10px"><label>Nombre<input id="uN" placeholder="Ej. María López"></label><label>Usuario (sin espacios)<input id="uU" placeholder="Ej. maria" autocapitalize="none" autocomplete="off"></label><label>Rol<select id="uR"><option value="vendedor">Vendedor</option><option value="admin">Administrador</option></select></label><label>Contraseña (mín. 8, letras y números)<input id="uP" type="password" autocomplete="new-password"></label><label>Repítela<input id="uP2" type="password" autocomplete="new-password"></label><button class="pri" id="uAdd">Dar de alta</button></div></div>
+        <div><h2 class="sec">Autorizan cortesías</h2><div class="list" id="gAu"></div><div class="add"><input id="gAuI" placeholder="Nombre"><button data-add="authorizers" data-i="gAuI">Agregar</button></div></div>
+        <div><h2 class="sec">Turnos</h2><div class="list" id="gSh"></div><div class="add"><input id="gShI" placeholder="Ej. Mañana"><button data-add="shifts" data-i="gShI">Agregar</button></div></div>
+        <div><h2 class="sec">Tipos de precio</h2><div class="list" id="gPt"></div><div class="add"><input id="gPtI" placeholder="Ej. Mayoreo"><button data-add="priceTypes" data-i="gPtI">Agregar</button></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="login" id="login"><div class="lbox" id="lbox"><h2>La tiendita</h2><p>Conectando…</p></div></div>
+<div class="modal" id="mdl"><div id="mdlB"></div></div>
+<div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script type="module">
+const FB='https://www.gstatic.com/firebasejs/12.19.0/';
+const DOMAIN='@tiendita.local';
+try{
+  const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey)throw new Error('sin config');
+  const A=await import(FB+'firebase-app.js'),Au=await import(FB+'firebase-auth.js'),F=await import(FB+'firebase-firestore.js');
+  const app=A.initializeApp(cfg);
+  let fs;try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch{fs=F.getFirestore(app)}
+  const auth=Au.getAuth(app);
+  if(window.FIREBASE_EMULATORS){F.connectFirestoreEmulator(fs,'127.0.0.1',8080);Au.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true})}
+  const ds=s=>({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:s.metadata});
+  const qs=s=>({docs:s.docs.map(ds),size:s.size,empty:s.empty,metadata:s.metadata});
+  const q=(ref,c=[])=>({where:(f,o,v)=>q(ref,[...c,F.where(f,o,v)]),orderBy:(f,d)=>q(ref,[...c,F.orderBy(f,d)]),limit:n=>q(ref,[...c,F.limit(n)]),
+    get:async()=>qs(await F.getDocs(F.query(ref,...c))),onSnapshot:(n,e)=>F.onSnapshot(F.query(ref,...c),s=>n(qs(s)),e)});
+  const dref=r=>({id:r.id,path:r.path,get:async()=>ds(await F.getDoc(r)),set:d=>F.setDoc(r,d),update:d=>F.updateDoc(r,d),delete:()=>F.deleteDoc(r),onSnapshot:(n,e)=>F.onSnapshot(r,s=>n(ds(s)),e)});
+  const cref=r=>Object.assign(q(r),{path:r.path,doc:id=>dref(id?F.doc(r,id):F.doc(r)),add:async d=>dref(await F.addDoc(r,d))});
+  const db={doc:p=>dref(F.doc(fs,p)),collection:p=>cref(F.collection(fs,p))};
+  const email=u=>u+DOMAIN;
+  window.TDT={db,
+    onUser:cb=>Au.onAuthStateChanged(auth,cb),
+    signIn:(u,p)=>Au.signInWithEmailAndPassword(auth,email(u),p),
+    signOut:()=>Au.signOut(auth),
+    isBootstrapped:async()=>(await F.getDoc(F.doc(fs,'meta/bootstrap'))).exists(),
+    bootstrap:async(u,p,userDoc,config)=>{const c=await Au.createUserWithEmailAndPassword(auth,email(u),p);const uid=c.user.uid;await c.user.getIdToken();
+      const retry=async f=>{for(let i=0;;i++){try{return await f()}catch(e){if(e?.code!=='permission-denied'||i>=5)throw e;await new Promise(r=>setTimeout(r,400*(i+1)))}}};
+      await retry(()=>{const b=F.writeBatch(fs);b.set(F.doc(fs,'users/'+uid),userDoc);b.set(F.doc(fs,'meta/bootstrap'),{by:uid,ts:Date.now()});return b.commit()});
+      await retry(()=>F.setDoc(F.doc(fs,'config/main'),config));return uid},
+    createUser:async(u,p)=>{const sec=A.initializeApp(cfg,'alta-'+Date.now());const sa=Au.getAuth(sec);if(window.FIREBASE_EMULATORS)Au.connectAuthEmulator(sa,'http://127.0.0.1:9099',{disableWarnings:true});
+      try{const c=await Au.createUserWithEmailAndPassword(sa,email(u),p);const uid=c.user.uid;await Au.signOut(sa);return uid}finally{A.deleteApp(sec).catch(()=>{})}},
+    changePassword:async(oldP,newP)=>{const u=auth.currentUser;await Au.reauthenticateWithCredential(u,Au.EmailAuthProvider.credential(u.email,oldP));await Au.updatePassword(u,newP)}};
+}catch(err){console.error(err);window.TDT={error:String(err)}}
+dispatchEvent(new Event('tdt-ready'));
+</script>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dayOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dayOf(new Date());
+const money=n=>'$'+(Number(n)||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+const hhmm=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem('tdt-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('tdt-'+k,JSON.stringify(v))}catch{}}};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),2600)};
+
+const okPw=v=>v.length>=8&&/[A-Za-z]/.test(v)&&/\d/.test(v);const pwMsg='La contraseña debe tener al menos 8 caracteres, con letras y números';
+let users=[], me=null, B=null;
+let db=null, products=[], cfg={attendants:[],authorizers:[],shifts:['Mañana','Tarde'],priceTypes:['Cliente','Empleado']};
+let movs=[], selDay=today(), unsubMov=null, busy=false;
+let lastAdd=null, cart=[], mode='venta', cat='', priceType=ls.get('pt','');
+
+/* ---------- vistas ---------- */
+function route(){if(location.hash==='#admin'&&me&&me.role!=='admin'){location.hash='#captura';return}const a=location.hash==='#admin';$('#nAdm').hidden=!!me&&me.role!=='admin';$('#vCap').classList.toggle('show',!a);$('#vAdm').classList.toggle('show',a);$('#nCap').toggleAttribute('aria-current',!a);$('#nAdm').toggleAttribute('aria-current',a);if(!a)$('#nCap').setAttribute('aria-current','page');else $('#nAdm').setAttribute('aria-current','page')}
+addEventListener('hashchange',route);route();
+let tab='vivo';
+$('#aTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;$$('#aTabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['vivo','inv','corte','cfg'].forEach(t=>$('#t'+t[0].toUpperCase()+t.slice(1)).hidden=t!==tab);renderAll()});
+
+/* ---------- helpers de datos ---------- */
+const prod=id=>products.find(p=>p.id===id);
+const priceOf=(p,pt)=>Number(p?.prices?.[pt]??p?.prices?.[cfg.priceTypes[0]]??0);
+const lowOf=p=>Number(p.stock)<=Number(p.min||0);
+const opts=(arr,sel,ph)=>(ph?`<option value="">${esc(ph)}</option>`:'')+arr.map(v=>`<option${v===sel?' selected':''}>${esc(v)}</option>`).join('');
+
+/* ---------- captura (tableta) ---------- */
+function renderCapSelectors(){
+  $('#cAt').value=me?me.name:'';
+  $('#cSh').innerHTML=opts(cfg.shifts,ls.get('sh',''),'Elige turno');
+  if(!cfg.priceTypes.includes(priceType))priceType=cfg.priceTypes[0]||'';
+  const adm=!!me&&me.role==='admin';if(!adm&&priceType==='__m'){priceType=cfg.priceTypes[0]||'';cart.forEach(l=>l.price=priceOf(prod(l.pid),priceType))}
+  $('#cPt').innerHTML=opts(cfg.priceTypes,priceType)+(adm?'<option value="__m">Manual (escribir precio)</option>':'');
+  if(priceType==='__m')$('#cPt').value='__m';
+  $('#cAu').innerHTML=opts(cfg.authorizers,'','Elige quién autoriza');
+}
+
+$('#cSh').onchange=e=>ls.set('sh',e.target.value);
+$('#cPt').onchange=e=>{priceType=e.target.value;ls.set('pt',priceType);if(priceType!=='__m')cart.forEach(l=>l.price=priceOf(prod(l.pid),priceType));renderCart()};
+$('#cQ').oninput=renderGrid;
+$('#cCats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;renderGrid()};
+function renderGrid(){
+  const cats=[...new Set(products.map(p=>p.category||'Otros'))].sort();
+  $('#cCats').innerHTML=['',...cats].map(c=>`<button data-c="${esc(c)}" aria-pressed="${c===cat}">${c?esc(c):'Todos'}</button>`).join('');
+  const q=$('#cQ').value.trim().toLowerCase();
+  const list=products.filter(p=>p.active!==false&&(!cat||(p.category||'Otros')===cat)&&(!q||p.name.toLowerCase().includes(q)));
+  const pt=priceType==='__m'?cfg.priceTypes[0]:priceType;
+  const inCart=id=>cart.filter(l=>l.pid===id).reduce((s,l)=>s+l.qty,0);
+  $('#cGrid').innerHTML=list.length?list.map(p=>{const q=inCart(p.id);return`<button class="prod${lowOf(p)?' low':''}${p.stock<=0?' out':''}${q?' sel':''}" data-id="${esc(p.id)}" aria-label="${esc(p.name)}${q?', '+q+' en el ticket':''}">${q?`<span class="bdg">${q}</span>`:''}<b>${esc(p.name)}</b><span><span class="st">Quedan ${esc(p.stock)}</span><span class="pr">${money(priceOf(p,pt))}</span></span></button>`}).join(''):`<div class="empty">${products.length?'Ningún artículo coincide.':'Aún no hay artículos. Agrégalos en Administración, Inventario.'}</div>`;
+}
+$('#cGrid').onclick=e=>{const b=e.target.closest('.prod');if(!b)return;const p=prod(b.dataset.id);if(!p)return;
+  const l=cart.find(x=>x.pid===p.id);if(l)l.qty++;else cart.push({pid:p.id,name:p.name,qty:1,price:priceOf(p,priceType==='__m'?cfg.priceTypes[0]:priceType)});
+  if((l?l.qty:1)>p.stock)toast('Ojo: la existencia de '+p.name+' es '+p.stock);else toast('+1 '+p.name);
+  lastAdd=p.id;renderCart();const nb=$(`#cGrid .prod[data-id="${CSS.escape(p.id)}"]`);nb?.classList.add('pop');$('#cLines .ln.new')?.scrollIntoView({block:'nearest'})};
+let corteOpen=false;
+function capCorteHtml(){const list=movs.filter(m=>m.day===today()),d=(()=>{const s=sums(list);const who={},pt={},art={};
+  [...s.v,...s.c].forEach(m=>{const k=m.shift+'|'+m.attendant;who[k]??={shift:m.shift,at:m.attendant,n:0,v:0,c:0};if(m.kind==='venta'){who[k].n++;who[k].v+=m.total}else who[k].c+=m.total});
+  s.v.forEach(m=>{pt[m.priceType]??={q:0,v:0};m.items.forEach(i=>{pt[m.priceType].q+=i.qty;pt[m.priceType].v+=i.qty*i.price})});
+  s.v.forEach(m=>m.items.forEach(i=>{art[i.pid]??={name:i.name,q:0,v:0,c:0};art[i.pid].q+=i.qty;art[i.pid].v+=i.qty*i.price}));
+  s.c.forEach(m=>m.items.forEach(i=>{art[i.pid]??={name:i.name,q:0,v:0,c:0};art[i.pid].c+=i.qty}));
+  return{s,who:Object.values(who),pt:Object.entries(pt),art:Object.values(art).sort((a,b)=>b.v-a.v)}})();
+  const none=n=>`<tr><td colspan="${n}" class="empty">Todavía nada</td></tr>`;
+  return`<h3>Corte del día · ${esc(today())}</h3><p class="sample">Se actualiza solo con cada venta y cortesía. Las anuladas no cuentan.</p>
+  <div class="kpis">${kpiHtml(d.s)}</div>
+  <b>Por turno y persona</b><table class="mini stack"><thead><tr><th>Turno</th><th>Atendió</th><th class="n">Tickets</th><th class="n">Ventas</th><th class="n">Cortesías</th></tr></thead><tbody>${d.who.length?d.who.map(w=>`<tr><td>${esc(w.shift)}</td><td>${esc(w.at)}</td><td class="n">${w.n}</td><td class="n">${money(w.v)}</td><td class="n">${money(w.c)}</td></tr>`).join(''):none(5)}</tbody></table>
+  <b>Por tipo de precio</b><table class="mini stack"><thead><tr><th>Precio</th><th class="n">Piezas</th><th class="n">Importe</th></tr></thead><tbody>${d.pt.length?d.pt.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v.q}</td><td class="n">${money(v.v)}</td></tr>`).join(''):none(3)}</tbody></table>
+  <b>Artículos</b><table class="mini stack"><thead><tr><th>Artículo</th><th class="n">Vendidos</th><th class="n">Importe</th><th class="n">Cortesías</th></tr></thead><tbody>${d.art.length?d.art.map(a=>`<tr><td>${esc(a.name)}</td><td class="n">${a.q}</td><td class="n">${money(a.v)}</td><td class="n">${a.c||''}</td></tr>`).join(''):none(4)}</tbody></table>
+  <b>Cortesías</b><table class="mini stack"><thead><tr><th>Hora</th><th>Artículos</th><th class="n">Valor</th><th>Autorizó</th></tr></thead><tbody>${d.s.c.length?d.s.c.map(m=>`<tr><td>${hhmm(m.ts)}</td><td>${esc(itemsTxt(m))}</td><td class="n">${money(m.total)}</td><td><b>${esc(m.authorizedBy)}</b></td></tr>`).join(''):none(4)}</tbody></table>
+  <div class="row"><button class="pri" data-close>Cerrar</button></div>`}
+function renderCapCorte(){const s=sums(movs.filter(m=>m.day===today()));$('#cCorteT').textContent=money(s.ventas);
+  if(corteOpen&&$('#mdl').classList.contains('show')){const b=$('#mdlB'),y=b.scrollTop;b.innerHTML=capCorteHtml();b.scrollTop=y}else corteOpen=false}
+$('#cCorte').onclick=()=>{if(selDay!==today())setDay(today());modal(capCorteHtml());$('#mdlB').classList.add('wide');corteOpen=true};
+$('#cBar').onclick=()=>$('#cTk').scrollIntoView({behavior:'smooth'});
+$('#cMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;renderCart()};
+function cartTotal(){return cart.reduce((s,l)=>s+l.qty*(Number(l.price)||0),0)}
+function renderCart(){
+  $$('#cMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+  $('#cMode').classList.toggle('cort',mode==='cortesia');
+  $('#cAuth').classList.toggle('show',mode==='cortesia');
+  $('#cLines').innerHTML=cart.length?cart.map((l,i)=>`<div class="ln${l.pid===lastAdd?' new':''}"><b>${esc(l.name)}</b><div class="q"><button data-d="-1" data-i="${i}" aria-label="Quitar uno">−</button><b>${l.qty}</b><button data-d="1" data-i="${i}" aria-label="Agregar uno">+</button><button class="rm" data-rm="${i}" aria-label="Quitar ${esc(l.name)} del ticket" title="Quitar del ticket">×</button></div><div class="p">Precio c/u<input type="number" inputmode="decimal" min="0" step="0.5" value="${l.price}" data-i="${i}" aria-label="Precio de ${esc(l.name)}"${me&&me.role==='admin'?'':' readonly tabindex="-1"'}><span class="sub">${money(l.qty*l.price)}</span></div></div>`).join(''):'<div class="empty">Toca un artículo para agregarlo</div>';
+  $('#cTotL').textContent=mode==='cortesia'?'Valor de la cortesía':'Total a cobrar';
+  $('#cTot').textContent=money(cartTotal());
+  lastAdd=null;renderGrid();
+  const n=cart.reduce((s,l)=>s+l.qty,0),bar=$('#cBar');bar.classList.toggle('show',n>0);bar.innerHTML=`<span>Ver ticket · ${n} pza${n===1?'':'s'}</span><b>${money(cartTotal())}</b>`;
+  const b=$('#cGo');b.textContent=mode==='cortesia'?'Registrar cortesía · '+money(cartTotal()):'Cobrar · '+money(cartTotal());$('#cClr').hidden=!cart.length;b.className=(mode==='cortesia'?'red':'pri')+' go';b.disabled=!cart.length||!db;
+}
+$('#cLines').onclick=e=>{const x=e.target.closest('button[data-rm]');if(x){cart.splice(x.dataset.rm,1);return renderCart()}const b=e.target.closest('button[data-d]');if(!b)return;const l=cart[b.dataset.i];l.qty+=+b.dataset.d;if(l.qty<=0)cart.splice(b.dataset.i,1);renderCart()};
+$('#cLines').onchange=e=>{const i=e.target.dataset.i;if(i==null||!(me&&me.role==='admin'))return;cart[i].price=Math.max(0,parseFloat(e.target.value)||0);renderCart()};
+$('#cClr').onclick=()=>{modal(`<h3>¿Cancelar este ticket?</h3><p>Se quitan todos los artículos y no se registra nada.</p><div class="row"><button data-close>No, seguir</button><button class="red" id="mOk">Sí, cancelar ticket</button></div>`);
+  $('#mOk').onclick=()=>{cart=[];mode='venta';$('#cNote').value='';$('#cAu').value='';closeM();renderCart();toast('Ticket cancelado')}};
+$('#cGo').onclick=async()=>{
+  if(!me)return showLogin();const at=me.name,sh=$('#cSh').value,au=$('#cAu').value;
+  if(!sh)return toast('Elige el turno');
+  if(mode==='cortesia'&&!au)return toast('Indica quién autoriza la cortesía');
+  const now=Date.now(),kind=mode;
+  const doc={kind,items:cart.map(l=>({pid:l.pid,name:l.name,qty:l.qty,price:Number(l.price)||0})),total:cartTotal(),priceType:priceType==='__m'?'Manual':priceType,attendant:at,attendantId:me.id,shift:sh,authorizedBy:kind==='cortesia'?au:'',note:kind==='cortesia'?$('#cNote').value.trim():'',ts:now,day:dayOf(new Date(now)),cancelled:false};
+  cart=[];$('#cNote').value='';$('#cAu').value='';mode='venta';renderCart();
+  toast((kind==='cortesia'?'Cortesía':'Venta')+' registrada: '+money(doc.total)+(navigator.onLine?'':' (se enviará al volver el internet)'));
+  Promise.all([db.collection('movs').add(doc),applyStock(doc.items,-1)]).catch(err=>toast('No se pudo guardar un registro ('+(err?.code||'error')+'). Avisa al administrador.'))};
+async function applyStock(items,sign){
+  const by={};items.forEach(i=>by[i.pid]=(by[i.pid]||0)+i.qty);
+  const ps=[];for(const pid in by){const p=prod(pid);if(!p)continue;const n=Number(p.stock||0)+sign*by[pid];p.stock=n;ps.push(db.doc('products/'+pid).update({stock:n}))}await Promise.all(ps)
+}
+function renderRecent(){
+  const r=movs.filter(m=>m.day===today()&&(m.kind==='venta'||m.kind==='cortesia')).slice(0,5);
+  $('#cRecent').innerHTML=r.length?'<b>Últimos registros</b>'+r.map(m=>`<div><span>${hhmm(m.ts)} ${m.kind==='cortesia'?'Cortesía':'Venta'}${m.cancelled?' (anulada)':''}</span><span>${money(m.total)}</span></div>`).join(''):'';
+}
+
+/* ---------- admin: en vivo ---------- */
+$('#aDay').value=selDay;$('#kDay').value=selDay;
+function setDay(d){if(!d||d===selDay)return;selDay=d;$('#aDay').value=d;$('#kDay').value=d;subMovs()}
+$('#aDay').onchange=e=>setDay(e.target.value);$('#kDay').onchange=e=>setDay(e.target.value);
+$('#aF').onchange=renderVivo;$('#kSh').onchange=renderCorte;
+const itemsTxt=m=>m.items.map(i=>i.qty+' '+i.name).join(', ');
+const kindTag=m=>({venta:'<span class="tag">Venta</span>',cortesia:'<span class="tag c">Cortesía</span>',entrada:'<span class="tag e">Entrada</span>',ajuste:'<span class="tag">Ajuste</span>'}[m.kind]||'');
+function sums(list){const v=list.filter(m=>m.kind==='venta'&&!m.cancelled),c=list.filter(m=>m.kind==='cortesia'&&!m.cancelled);
+  return{v,c,ventas:v.reduce((s,m)=>s+m.total,0),cort:c.reduce((s,m)=>s+m.total,0),pzs:v.reduce((s,m)=>s+m.items.reduce((a,i)=>a+i.qty,0),0)}}
+function kpiHtml(s){return`<div class="kpi main"><span>Venta del día</span><b>${money(s.ventas)}</b></div><div class="kpi"><span>Tickets de venta</span><b>${s.v.length}</b></div><div class="kpi"><span>Piezas vendidas</span><b>${s.pzs}</b></div><div class="kpi c"><span>Cortesías (${s.c.length})</span><b>${money(s.cort)}</b></div><div class="kpi"><span>Artículos por acabarse</span><b>${products.filter(p=>p.active!==false&&lowOf(p)).length}</b></div>`}
+function renderVivo(){
+  const f=$('#aF').value;
+  $('#aKpi').innerHTML=kpiHtml(sums(movs));
+  const list=movs.filter(m=>!f||(f==='entrada'?(m.kind==='entrada'||m.kind==='ajuste'):m.kind===f));
+  $('#aMov').innerHTML=list.length?list.map(m=>`<tr class="${m.cancelled?'x':''}"><td>${hhmm(m.ts)}</td><td>${kindTag(m)}</td><td>${esc(itemsTxt(m))}${m.priceType&&m.kind==='venta'?` <span class="tag">${esc(m.priceType)}</span>`:''}</td><td class="n">${m.kind==='venta'||m.kind==='cortesia'?money(m.total):''}</td><td>${esc(m.attendant)}</td><td>${esc(m.shift)}</td><td>${esc(m.authorizedBy)}</td><td>${(m.kind==='venta'||m.kind==='cortesia')&&!m.cancelled?`<button data-cx="${esc(m.id)}" title="Para corregir un error de captura: el registro queda tachado y las piezas regresan al inventario">Anular</button>`:m.cancelled?'Anulada':''}</td></tr>`).join(''):`<tr><td colspan="8" class="empty">Sin movimientos ${selDay===today()?'hoy':'ese día'}.</td></tr>`;
+}
+$('#aMov').onclick=e=>{const b=e.target.closest('[data-cx]');if(!b)return;const m=movs.find(x=>x.id===b.dataset.cx);if(!m)return;
+  modal(`<h3>¿Anular este registro?</h3><p>${esc(hhmm(m.ts))} · ${esc(itemsTxt(m))} · ${money(m.total)}</p><p class="sample">Las piezas regresan al inventario y el registro queda tachado, no se borra.</p><label>Motivo<input id="mCx" placeholder="Ej. se capturó doble"></label><div class="row"><button data-close>No</button><button class="red" id="mOk">Sí, anular</button></div>`);
+  $('#mOk').onclick=async()=>{try{await db.doc('movs/'+m.id).update({cancelled:true,cancelNote:$('#mCx').value.trim(),cancelTs:Date.now()});await applyStock(m.items,1);toast('Registro anulado');closeM()}catch{toast('No se pudo anular')}}};
+
+/* ---------- admin: inventario ---------- */
+$('#iQ').oninput=renderInv;
+function renderInv(){
+  $('#iHead').innerHTML=`<tr><th>Artículo</th><th>Categoría</th><th class="n">Existencia</th><th class="n">Mínimo</th>${cfg.priceTypes.map(t=>`<th class="n">${esc(t)}</th>`).join('')}<th></th></tr>`;
+  const q=$('#iQ').value.trim().toLowerCase();
+  const list=products.filter(p=>!q||(p.name+' '+(p.category||'')).toLowerCase().includes(q));
+  $('#iBody').innerHTML=list.length?list.map(p=>`<tr><td><b>${esc(p.name)}</b>${p.active===false?' <span class="tag">Oculto</span>':''}</td><td>${esc(p.category)}</td><td class="n ${lowOf(p)?'lowtxt':''}">${esc(p.stock)}</td><td class="n">${esc(p.min||0)}</td>${cfg.priceTypes.map(t=>`<td class="n">${p.prices?.[t]!=null?money(p.prices[t]):'—'}</td>`).join('')}<td><button data-en="${esc(p.id)}">Entrada</button> <button data-ed="${esc(p.id)}">Editar</button></td></tr>`).join(''):`<tr><td colspan="9" class="empty">${products.length?'Nada coincide.':'Sin artículos todavía. Usa “Nuevo artículo”.'}</td></tr>`;
+}
+$('#iNew').onclick=()=>editProd(null);
+$('#iBody').onclick=e=>{const a=e.target.closest('[data-en]'),b=e.target.closest('[data-ed]');if(a)entrada(prod(a.dataset.en));if(b)editProd(prod(b.dataset.ed))};
+function editProd(p){
+  modal(`<h3>${p?'Editar artículo':'Nuevo artículo'}</h3>
+  <label>Nombre<input id="pN" value="${esc(p?.name)}"></label>
+  <label>Categoría<input id="pC" value="${esc(p?.category)}" list="pCats"></label><datalist id="pCats">${[...new Set(products.map(x=>x.category))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+  ${cfg.priceTypes.map((t,i)=>`<label>Precio ${esc(t)}<input type="number" step="0.5" min="0" data-pt="${i}" value="${esc(p?.prices?.[t]??'')}"></label>`).join('')}
+  <label>Avisar cuando queden (mínimo)<input type="number" id="pM" min="0" value="${esc(p?.min??5)}"></label>
+  <label>${p?'Conteo físico (si no cuadra, ajusta aquí)':'Existencia inicial'}<input type="number" id="pS" min="0" value="${esc(p?.stock??0)}"></label>
+  ${p?`<label><span><input type="checkbox" id="pA" ${p.active===false?'':'checked'} style="width:auto;min-height:0"> Visible en la tableta</span></label>`:''}
+  <div class="row"><button data-close>Cerrar</button><button class="pri" id="mOk">Guardar</button></div>`);
+  $('#mOk').onclick=async()=>{const name=$('#pN').value.trim();if(!name)return toast('Escribe el nombre');
+    const prices={};$$('[data-pt]').forEach(i=>{if(i.value!=='')prices[cfg.priceTypes[i.dataset.pt]]=parseFloat(i.value)});
+    const stock=parseInt($('#pS').value)||0,body={name,category:$('#pC').value.trim()||'Otros',prices,min:parseInt($('#pM').value)||0,stock,active:p?$('#pA').checked:true};
+    try{const now=Date.now();
+      if(p){await db.doc('products/'+p.id).update(body);if(stock!==Number(p.stock))await db.collection('movs').add({kind:'ajuste',items:[{pid:p.id,name,qty:stock-Number(p.stock)}],total:0,attendant:me.name,attendantId:me.id,shift:'',authorizedBy:'',note:'Conteo físico: '+stock,ts:now,day:dayOf(new Date(now))})}
+      else{const r=await db.collection('products').add(body);if(stock)await db.collection('movs').add({kind:'entrada',items:[{pid:r.id,name,qty:stock}],total:0,attendant:me.name,attendantId:me.id,shift:'',authorizedBy:'',note:'Existencia inicial',ts:now,day:dayOf(new Date(now))})}
+      toast('Guardado');closeM()}catch{toast('No se pudo guardar')}};
+}
+function entrada(p){if(!p)return;
+  modal(`<h3>Entrada de mercancía</h3><p><b>${esc(p.name)}</b> · existencia actual ${esc(p.stock)}</p><label>Piezas que llegan<input type="number" id="eQ" min="1" value="12"></label><label>Nota (opcional)<input id="eN" placeholder="Ej. proveedor, factura"></label><div class="row"><button data-close>Cerrar</button><button class="pri" id="mOk">Agregar al inventario</button></div>`);
+  $('#mOk').onclick=async()=>{const q=parseInt($('#eQ').value)||0;if(q<=0)return toast('Escribe cuántas piezas');const now=Date.now();
+    try{await db.collection('movs').add({kind:'entrada',items:[{pid:p.id,name:p.name,qty:q}],total:0,attendant:me.name,attendantId:me.id,shift:'',authorizedBy:'',note:$('#eN').value.trim(),ts:now,day:dayOf(new Date(now))});await applyStock([{pid:p.id,qty:q}],1);toast('Entrada registrada');closeM()}catch{toast('No se pudo guardar')}};
+}
+$('#iX').onclick=()=>exportXlsx('inventario-'+today()+'.xlsx',[['Inventario',[['Artículo','Categoría','Existencia','Mínimo',...cfg.priceTypes],...products.map(p=>[p.name,p.category,p.stock,p.min||0,...cfg.priceTypes.map(t=>p.prices?.[t]??'')])]]]);
+
+/* ---------- admin: corte ---------- */
+function corteData(){
+  const sh=$('#kSh').value,list=movs.filter(m=>!sh||m.shift===sh),s=sums(list);
+  const who={};[...s.v,...s.c].forEach(m=>{const k=m.shift+'|'+m.attendant;who[k]??={shift:m.shift,at:m.attendant,n:0,v:0,c:0};if(m.kind==='venta'){who[k].n++;who[k].v+=m.total}else who[k].c+=m.total});
+  const pt={};s.v.forEach(m=>{pt[m.priceType]??={q:0,v:0};m.items.forEach(i=>{pt[m.priceType].q+=i.qty;pt[m.priceType].v+=i.qty*i.price})});
+  const art={};s.v.forEach(m=>m.items.forEach(i=>{art[i.pid]??={name:i.name,q:0,v:0,c:0};art[i.pid].q+=i.qty;art[i.pid].v+=i.qty*i.price}));
+  s.c.forEach(m=>m.items.forEach(i=>{art[i.pid]??={name:i.name,q:0,v:0,c:0};art[i.pid].c+=i.qty}));
+  return{sh,s,who:Object.values(who),pt:Object.entries(pt),art:Object.entries(art).sort((a,b)=>b[1].v-a[1].v)};
+}
+function renderCorte(){
+  $('#kSh').innerHTML=opts(cfg.shifts,$('#kSh').value,'Todo el día');
+  const d=corteData();
+  $('#kKpi').innerHTML=kpiHtml(d.s);
+  const none=t=>`<tr><td colspan="6" class="empty">${t}</td></tr>`;
+  $('#kWho').innerHTML=d.who.length?d.who.map(w=>`<tr><td>${esc(w.shift)}</td><td>${esc(w.at)}</td><td class="n">${w.n}</td><td class="n">${money(w.v)}</td><td class="n">${money(w.c)}</td></tr>`).join(''):none('Sin ventas en este periodo.');
+  $('#kPt').innerHTML=d.pt.length?d.pt.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v.q}</td><td class="n">${money(v.v)}</td></tr>`).join(''):none('Sin ventas.');
+  $('#kArt').innerHTML=d.art.length?d.art.map(([id,a])=>`<tr><td>${esc(a.name)}</td><td class="n">${a.q}</td><td class="n">${money(a.v)}</td><td class="n">${a.c||''}</td><td class="n ${prod(id)&&lowOf(prod(id))?'lowtxt':''}">${esc(prod(id)?.stock??'—')}</td></tr>`).join(''):none('Sin artículos vendidos.');
+  $('#kCort').innerHTML=d.s.c.length?d.s.c.map(m=>`<tr><td>${hhmm(m.ts)}</td><td>${esc(itemsTxt(m))}</td><td class="n">${money(m.total)}</td><td>${esc(m.attendant)}</td><td><b>${esc(m.authorizedBy)}</b></td><td>${esc(m.note)}</td></tr>`).join(''):none('Sin cortesías.');
+}
+const corteTitle=d=>'Corte del '+selDay+(d.sh?' · turno '+d.sh:' · todo el día');
+$('#kCopy').onclick=async()=>{const d=corteData();const t=[corteTitle(d),'Venta: '+money(d.s.ventas)+' en '+d.s.v.length+' tickets ('+d.s.pzs+' piezas)','Cortesías: '+d.s.c.length+' por '+money(d.s.cort),...d.who.map(w=>'- '+w.shift+' / '+w.at+': '+money(w.v)),...d.s.c.map(m=>'Cortesía '+hhmm(m.ts)+': '+itemsTxt(m)+' ('+money(m.total)+'), autorizó '+m.authorizedBy)].join('\n');
+  try{await navigator.clipboard.writeText(t);toast('Resumen copiado')}catch{toast('No se pudo copiar')}};
+$('#kXls').onclick=()=>{const d=corteData();exportXlsx('corte-'+selDay+(d.sh?'-'+d.sh:'')+'.xlsx',[
+  ['Resumen',[[corteTitle(d)],[],['Venta del día',d.s.ventas],['Tickets de venta',d.s.v.length],['Piezas vendidas',d.s.pzs],['Cortesías',d.s.c.length],['Valor de cortesías',d.s.cort]]],
+  ['Por persona',[['Turno','Atendió','Tickets','Ventas','Cortesías (valor)'],...d.who.map(w=>[w.shift,w.at,w.n,w.v,w.c])]],
+  ['Artículos',[['Artículo','Vendidos','Importe','Cortesías','Existencia actual'],...d.art.map(([id,a])=>[a.name,a.q,a.v,a.c,prod(id)?.stock??''])]],
+  ['Cortesías',[['Hora','Artículos','Valor','Atendió','Autorizó','Motivo'],...d.s.c.map(m=>[hhmm(m.ts),itemsTxt(m),m.total,m.attendant,m.authorizedBy,m.note])]],
+  ['Movimientos',[['Hora','Tipo','Artículos','Importe','Tipo de precio','Atendió','Turno','Autorizó','Anulado'],...movs.filter(m=>!d.sh||m.shift===d.sh).map(m=>[hhmm(m.ts),m.kind,itemsTxt(m),m.total,m.priceType||'',m.attendant,m.shift,m.authorizedBy,m.cancelled?'Sí':''])]]])};
+$('#kPdf').onclick=async()=>{
+  try{await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js')}catch{return toast('No se pudo preparar el PDF')}
+  const d=corteData(),doc=new window.jspdf.jsPDF({unit:'pt',format:'letter'});
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('La tiendita · '+corteTitle(d),40,50);
+  doc.setFont('helvetica','normal');doc.setFontSize(11);
+  doc.text(['Venta: '+money(d.s.ventas)+'   Tickets: '+d.s.v.length+'   Piezas: '+d.s.pzs,'Cortesías: '+d.s.c.length+' por '+money(d.s.cort)],40,74);
+  let y=104;const t=(title,head,body)=>{doc.setFont('helvetica','bold');doc.text(title,40,y);doc.autoTable({startY:y+6,head:[head],body:body.length?body:[['Sin datos']],styles:{fontSize:9},headStyles:{fillColor:[29,26,22]},margin:{left:40,right:40}});y=doc.lastAutoTable.finalY+24};
+  t('Por turno y persona',['Turno','Atendió','Tickets','Ventas','Cortesías'],d.who.map(w=>[w.shift,w.at,w.n,money(w.v),money(w.c)]));
+  t('Artículos',['Artículo','Vendidos','Importe','Cortesías','Existencia'],d.art.map(([id,a])=>[a.name,a.q,money(a.v),a.c||'',prod(id)?.stock??'']));
+  t('Cortesías',['Hora','Artículos','Valor','Atendió','Autorizó','Motivo'],d.s.c.map(m=>[hhmm(m.ts),itemsTxt(m),money(m.total),m.attendant,m.authorizedBy,m.note]));
+  doc.setFontSize(10);doc.text('Revisó: ______________________        Firma: ______________________',40,Math.min(y+20,760));
+  save('corte-'+selDay+(d.sh?'-'+d.sh:'')+'.pdf',doc.output('arraybuffer'))};
+
+/* ---------- ajustes ---------- */
+const uname=v=>v.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9._-]/g,'');
+function renderUsers(){if(!users)return;$('#uBody').innerHTML=users.length?users.map(u=>`<tr><td><b>${esc(u.name)}</b>${me&&u.id===me.id?' (tú)':''}</td><td>${esc(u.username)}</td><td>${u.role==='admin'?'Administrador':'Vendedor'}</td><td>${u.active===false?'<span class="tag">Desactivado</span>':'<span class="tag e">Activo</span>'}</td><td>${me&&u.id===me.id?'':`<button data-urole="${esc(u.id)}">${u.role==='admin'?'Hacer vendedor':'Hacer administrador'}</button> <button data-uact="${esc(u.id)}">${u.active===false?'Activar':'Desactivar'}</button>`}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">Sin usuarios</td></tr>'}
+$('#uAdd').onclick=async()=>{const name=$('#uN').value.trim(),un=uname($('#uU').value),pw=$('#uP').value;
+  if(!name)return toast('Escribe el nombre');if(un.length<3)return toast('El usuario debe tener al menos 3 letras, sin espacios');if(!okPw(pw))return toast(pwMsg);if(pw!==$('#uP2').value)return toast('Las contraseñas no coinciden');
+  if(users.some(u=>u.username===un))return toast('Ese usuario ya existe');
+  $('#uAdd').disabled=true;
+  try{const uid=await B.createUser(un,pw);await db.doc('users/'+uid).set({name,username:un,role:$('#uR').value,active:true,created:Date.now()});['uN','uU','uP','uP2'].forEach(i=>$('#'+i).value='');toast('Usuario '+un+' dado de alta')}
+  catch(e){toast(e?.code==='auth/email-already-in-use'?'Ese usuario ya existe':'No se pudo dar de alta ('+(e?.code||'error')+')')}
+  $('#uAdd').disabled=false};
+const lastAdmin=u=>u.role==='admin'&&u.active!==false&&users.filter(x=>x.role==='admin'&&x.active!==false).length<=1;
+$('#uBody').onclick=async e=>{const a=e.target.closest('[data-uact]'),c=e.target.closest('[data-urole]');
+  if(c){const u=users.find(x=>x.id===c.dataset.urole);if(lastAdmin(u))return toast('Debe quedar al menos un administrador');try{await db.doc('users/'+u.id).update({role:u.role==='admin'?'vendedor':'admin'});toast('Rol cambiado')}catch{toast('No se pudo guardar')}return}
+  if(a){const u=users.find(x=>x.id===a.dataset.uact);if(lastAdmin(u))return toast('Debe quedar al menos un administrador');try{await db.doc('users/'+u.id).update({active:u.active===false});toast('Listo')}catch{toast('No se pudo guardar')}}};
+function renderCfg(){renderUsers();[['gAu','authorizers'],['gSh','shifts'],['gPt','priceTypes']].forEach(([id,k])=>$('#'+id).innerHTML=cfg[k].map((v,i)=>`<span>${esc(v)}<button data-rm="${k}" data-i="${i}" aria-label="Quitar ${esc(v)}">×</button></span>`).join('')||'<span class="sample">Vacío</span>')}
+$('#tCfg').onclick=async e=>{const a=e.target.closest('[data-add]'),r=e.target.closest('[data-rm]');if(!a&&!r)return;
+  const k=(a||r).dataset[a?'add':'rm'],arr=[...cfg[k]];
+  if(a){const inp=$('#'+a.dataset.i),v=inp.value.trim();if(!v||arr.includes(v))return;arr.push(v);inp.value=''}else arr.splice(r.dataset.i,1);
+  try{await db.doc('config/main').set({...cfg,[k]:arr});toast('Guardado')}catch{toast('No se pudo guardar')}};
+
+/* ---------- exportar e importar ---------- */
+const libs={};function lib(src){return libs[src]??=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete libs[src];ko()};document.head.appendChild(s)})}
+const XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+async function exportXlsx(name,sheets){
+  try{await lib(XLSX_URL)}catch{return toast('No se pudo preparar el Excel')}
+  const wb=XLSX.utils.book_new();sheets.forEach(([n,rows])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),n));
+  save(name,XLSX.write(wb,{bookType:'xlsx',type:'array'}))}
+function save(filename,data){const url=URL.createObjectURL(new Blob([data]));const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);toast('Descargado: '+filename)}
+$('#kPrint').onclick=()=>window.print();
+const tplHead=()=>['Artículo','Categoría','Existencia','Mínimo',...cfg.priceTypes.map(t=>'Precio '+t)];
+$('#iTpl').onclick=()=>exportXlsx('plantilla-articulos.xlsx',[['Artículos',[tplHead(),['Refresco 600 ml','Bebidas',24,6,...cfg.priceTypes.map(()=>'')]]]]);
+$('#iImp').onclick=()=>$('#iFile').click();
+$('#iFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{await lib(XLSX_URL)}catch{return toast('No se pudo leer el Excel')}
+  let rows;try{const wb=XLSX.read(await f.arrayBuffer());rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''})}catch{return toast('No se pudo leer el archivo')}
+  const norm=s=>String(s).trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const get=(r,k)=>{for(const c in r)if(norm(c)===norm(k))return r[c];return''};
+  const items=rows.map(r=>({name:String(get(r,'Artículo')).trim(),category:String(get(r,'Categoría')).trim()||'Otros',stock:get(r,'Existencia'),min:get(r,'Mínimo'),prices:Object.fromEntries(cfg.priceTypes.map(t=>[t,get(r,'Precio '+t)]).filter(([,v])=>v!==''&&!isNaN(v)).map(([t,v])=>[t,Number(v)]))})).filter(x=>x.name);
+  if(!items.length)return toast('No encontré artículos. Usa la plantilla.');
+  const nNew=items.filter(i=>!products.some(p=>norm(p.name)===norm(i.name))).length;
+  modal(`<h3>Importar ${items.length} artículos</h3><p>${nNew} nuevos y ${items.length-nNew} que ya existen (se actualizan precios, categoría, mínimo y existencia).</p><div class="row"><button data-close>Cerrar</button><button class="pri" id="mOk">Importar</button></div>`);
+  $('#mOk').onclick=async()=>{$('#mOk').disabled=true;const now=Date.now();let n=0;
+    try{for(const it of items){const p=products.find(x=>norm(x.name)===norm(it.name));const stock=it.stock===''||isNaN(it.stock)?null:parseInt(it.stock);const min=it.min===''||isNaN(it.min)?null:parseInt(it.min);
+      if(p){const body={category:it.category,prices:{...p.prices,...it.prices}};if(min!=null)body.min=min;if(stock!=null)body.stock=stock;await db.doc('products/'+p.id).update(body);
+        if(stock!=null&&stock!==Number(p.stock))await db.collection('movs').add({kind:'ajuste',items:[{pid:p.id,name:p.name,qty:stock-Number(p.stock)}],total:0,attendant:me.name,attendantId:me.id,shift:'',authorizedBy:'',note:'Importación Excel: '+stock,ts:now,day:dayOf(new Date(now))})}
+      else{const r=await db.collection('products').add({name:it.name,category:it.category,prices:it.prices,min:min??5,stock:stock??0,active:true});
+        if(stock)await db.collection('movs').add({kind:'entrada',items:[{pid:r.id,name:it.name,qty:stock}],total:0,attendant:me.name,attendantId:me.id,shift:'',authorizedBy:'',note:'Existencia inicial (Excel)',ts:now,day:dayOf(new Date(now))})}
+      n++}toast(n+' artículos importados');closeM()}catch(err){toast('Se importaron '+n+'. Error: '+(err?.code||'desconocido'))}};
+};
+
+/* ---------- inicio de sesión ---------- */
+let unsubs=[];
+function stopSubs(){unsubs.forEach(f=>{try{f()}catch{}});unsubs=[];unsubMov?.();unsubMov=null}
+function setMe(u){me=u;$('#me').hidden=!u;$('#meN').textContent=u?u.name+(u.role==='admin'?' · Admin':''):'';$('#login').hidden=!!u;$('#cAt').value=u?u.name:'';renderCapSelectors();route();renderAll()}
+function showLogin(){$('#login').hidden=false;drawLogin()}
+let boot=null;
+function drawLogin(msg){const L=$('#lbox');
+  if(boot===null){L.innerHTML='<h2>La tiendita</h2><p>Conectando…</p>';return}
+  if(!boot){L.innerHTML=`<h2>Bienvenido</h2><p>Crea el primer usuario administrador. Después podrás dar de alta a las demás personas en Administración, Ajustes.</p><label>Tu nombre<input id="bN" autocomplete="name"></label><label>Usuario para entrar (sin espacios)<input id="bU" autocapitalize="none" autocomplete="username"></label><label>Contraseña (mínimo 8, letras y números)<input id="bP" type="password" autocomplete="new-password"></label><label>Repítela<input id="bP2" type="password" autocomplete="new-password"></label><button class="pri go" id="bOk">Crear y entrar</button>`;
+    $('#bOk').onclick=async()=>{const name=$('#bN').value.trim(),un=uname($('#bU').value),v=$('#bP').value;if(!name)return toast('Escribe tu nombre');if(un.length<3)return toast('El usuario debe tener al menos 3 letras, sin espacios');if(!okPw(v))return toast(pwMsg);if(v!==$('#bP2').value)return toast('Las contraseñas no coinciden');
+      $('#bOk').disabled=true;booting=true;try{await B.bootstrap(un,v,{name,username:un,role:'admin',active:true,created:Date.now()},{authorizers:[name],shifts:['Mañana','Tarde'],priceTypes:['Cliente','Empleado']});remember(un);booting=false;if(me)startData()}catch(e){booting=false;toast('No se pudo crear ('+(e?.code||'error')+')');$('#bOk').disabled=false}};return}
+  const rec=ls.get('recent',[]);
+  L.innerHTML=`<h2>Iniciar sesión</h2>${msg?`<p class="lowtxt" style="margin:0">${esc(msg)}</p>`:''}${rec.length?`<div class="ulist">${rec.map(u=>`<button type="button" data-u="${esc(u)}">${esc(u)}</button>`).join('')}</div>`:''}
+  <form id="lf" style="display:grid;gap:10px"><label>Usuario<input id="lu" autocapitalize="none" autocomplete="username"></label><label>Contraseña<input id="lp" type="password" autocomplete="current-password"></label><label style="flex-direction:row;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ls" style="width:auto;min-height:0"> Mostrar contraseña</label><button class="pri go">Entrar</button></form>`;
+  $('#ls').onchange=e=>$('#lp').type=e.target.checked?'text':'password';$('#lf').onsubmit=e=>{e.preventDefault();tryLogin()};
+}
+function remember(un){const r=ls.get('recent',[]).filter(x=>x!==un);r.unshift(un);ls.set('recent',r.slice(0,8))}
+$('#lbox').addEventListener('click',e=>{const u=e.target.closest('[data-u]');if(u){$('#lu').value=u.dataset.u;$('#lp').focus();$$('#lbox [data-u]').forEach(b=>b.setAttribute('aria-pressed',b===u))}});
+let tryBusy=false;
+async function tryLogin(){const un=uname($('#lu').value),v=$('#lp').value;if(!un)return toast('Escribe tu usuario');if(!v)return toast('Escribe tu contraseña');if(tryBusy)return;tryBusy=true;
+  try{await B.signIn(un,v);remember(un)}catch(e){$('#lp').value='';toast(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(e?.code)?'Usuario o contraseña incorrectos':e?.code==='auth/too-many-requests'?'Demasiados intentos. Espera unos minutos.':'No se pudo entrar ('+(e?.code||'error')+')')}
+  tryBusy=false}
+$('#logout').onclick=()=>{cart=[];renderCart();B.signOut()};
+$('#myPw').onclick=()=>{modal(`<h3>Cambiar mi contraseña</h3><label>Contraseña actual<input id="mO" type="password" autocomplete="current-password"></label><label>Nueva (mínimo 8, letras y números)<input id="mP" type="password" autocomplete="new-password"></label><label>Repítela<input id="mP2" type="password" autocomplete="new-password"></label><div class="row"><button data-close>Cerrar</button><button class="pri" id="mOk">Guardar</button></div>`);
+  $('#mOk').onclick=async()=>{const v=$('#mP').value;if(!okPw(v))return toast(pwMsg);if(v!==$('#mP2').value)return toast('Las contraseñas no coinciden');
+    try{await B.changePassword($('#mO').value,v);toast('Contraseña cambiada');closeM()}catch(e){toast(e?.code==='auth/invalid-credential'||e?.code==='auth/wrong-password'?'La contraseña actual no es correcta':'No se pudo cambiar ('+(e?.code||'error')+')')}}};
+
+const isAdm=()=>!!me&&me.role==='admin';
+for(const id of ['vAdm','mdl'])$('#'+id).addEventListener('click',e=>{if(id==='mdl'&&!e.target.closest('#mOk'))return;if(id==='mdl'&&corteOpen)return;if(!isAdm()&&(id==='vAdm'||$('#mdlB').dataset.adm==='1')){e.stopPropagation();e.preventDefault();toast('Solo un administrador puede hacer esto')}},true);
+
+
+/* ---------- modal ---------- */
+function modal(h){corteOpen=false;$('#mdlB').dataset.adm=location.hash==='#admin'?'1':'';$('#mdlB').classList.remove('wide');$('#mdlB').innerHTML=h;$('#mdl').classList.add('show');$('#mdlB').querySelector('input,button')?.focus()}
+function closeM(){$('#mdl').classList.remove('show')}
+$('#mdl').onclick=e=>{if(e.target.id==='mdl'||e.target.closest('[data-close]'))closeM()};
+addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+
+/* ---------- render ---------- */
+function renderAll(){renderGrid();renderCart();renderRecent();renderCapCorte();if(tab==='vivo')renderVivo();if(tab==='inv')renderInv();if(tab==='corte')renderCorte();if(tab==='cfg')renderCfg()}
+renderCart();
+
+/* ---------- conexión ---------- */
+function online(ok,t){$('#dot').classList.toggle('on',ok);$('#dotT').textContent=t}
+function subMovs(){unsubMov?.();movs=[];renderAll();if(!me)return;
+  unsubMov=db.collection('movs').where('day','==',selDay).onSnapshot(s=>{movs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.ts-a.ts);renderAll()},e=>online(false,'Sin conexión ('+e.code+')'))}
+let booting=false;
+let dataStarted=false,usersSub=false;
+function subUsers(){if(usersSub||!dataStarted||!isAdm())return;usersSub=true;unsubs.push(db.collection('users').orderBy('name').onSnapshot(s=>{users=s.docs.map(d=>({id:d.id,...d.data()}));if(tab==='cfg')renderUsers()},()=>{usersSub=false}))}
+function startSubs(uid){stopSubs();dataStarted=false;usersSub=false;
+  unsubs.push(db.doc('users/'+uid).onSnapshot(s=>{const u=s.exists?{id:uid,...s.data()}:null;
+    if(!u||u.active===false){if((s.metadata.fromCache||booting)&&!u)return;B.signOut();setTimeout(()=>drawLogin(u?'Tu usuario está desactivado. Habla con el administrador.':'Tu usuario no está dado de alta.'),300);return}
+    setMe(u);if(!dataStarted&&!s.metadata.hasPendingWrites)startData()
+    subUsers()},e=>online(false,'Sin conexión ('+e.code+')')));
+}
+function startData(){if(dataStarted)return;dataStarted=true;subMovs();subUsers();
+  unsubs.push(db.doc('config/main').onSnapshot(s=>{if(s.exists)cfg={...cfg,...s.data()};renderCapSelectors();renderAll()},()=>{}));
+  unsubs.push(db.collection('products').orderBy('name').onSnapshot(s=>{if(!s.metadata.fromCache)online(true,'En línea');products=s.docs.map(d=>({id:d.id,...d.data()}));renderAll()},e=>online(false,'Sin conexión ('+e.code+')')));
+}
+(async()=>{
+  if(!window.TDT)await new Promise(r=>addEventListener('tdt-ready',r,{once:true}));
+  if(window.TDT.error){online(false,'Error de configuración');$('#lbox').innerHTML='<h2>La tiendita</h2><p>No se pudo conectar con la base de datos. Revisa la configuración.</p>';return}
+  B=window.TDT;db=B.db;
+  addEventListener('online',()=>online(true,'En línea'));addEventListener('offline',()=>online(false,'Sin internet: se guarda al volver'));
+  B.onUser(async user=>{
+    if(user){online(true,'En línea');startSubs(user.uid)}
+    else{stopSubs();me=null;users=[];products=[];movs=[];setMe(null);
+      try{boot=await B.isBootstrapped()}catch{boot=true}drawLogin()}
+  });
+})();
+}
+</script>
+</body>
+</html>
